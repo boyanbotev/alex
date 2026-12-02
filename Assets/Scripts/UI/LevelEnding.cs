@@ -17,6 +17,7 @@ public sealed class LevelEnding : MonoBehaviour
     private const float MinRowHeight = 36;
     private const float RowSpacing = 12;
     private const float MaxFooterShare = 0.5f;
+    private const float NavigationHeight = 40;
 
     private Story story;
     private TextMeshProUGUI text;
@@ -30,6 +31,12 @@ public sealed class LevelEnding : MonoBehaviour
     private Vector2 measuredSize;
     private GameObject panel;
     private TextMeshProUGUI pageNumber;
+    private TextMeshProUGUI titleLabel;
+    private RectTransform pageNavigation;
+    private Button previousButton;
+    private Button nextButton;
+    private RectTransform tooltip;
+    private TextMeshProUGUI tooltipText;
     private TMP_FontAsset readingFont;
     private bool reading;
     private readonly List<GameObject> buttons = new();
@@ -70,6 +77,12 @@ public sealed class LevelEnding : MonoBehaviour
                 else throw new InvalidOperationException(message);
             };
             if (stagedCampaign != null) CampaignInkBindings.Bind(story, stagedCampaign);
+            string tagged = TitleTag(story.globalTags);
+            if (tagged != null && titleLabel != null)
+            {
+                titleLabel.text = tagged;
+                panel.name = tagged;
+            }
             ContinueStory();
         }
         catch (Exception exception)
@@ -131,8 +144,6 @@ public sealed class LevelEnding : MonoBehaviour
     {
         Canvas.ForceUpdateCanvases();
         ReserveFooter(finalRows);
-        // A multi-page passage also shows "Previous" above the choices on its last page.
-        if (PageCount() > 1) ReserveFooter(finalRows + 1);
         text.pageToDisplay = Mathf.Clamp(text.pageToDisplay, 1, PageCount());
         measuredSize = area.rect.size;
     }
@@ -174,20 +185,22 @@ public sealed class LevelEnding : MonoBehaviour
     private void ShowPage()
     {
         ClearButtons();
+        HideTooltip();
         int pages = PageCount();
-        pageNumber.text = pages > 1 ? $"{text.pageToDisplay} / {pages}" : "";
-        if (text.pageToDisplay < pages)
-        {
-            RectTransform row = Row();
-            if (text.pageToDisplay > 1)
-                AddButton("Previous", () => { text.pageToDisplay--; ShowPage(); }, row);
-            AddButton("Next", () => { text.pageToDisplay++; ShowPage(); }, row, true);
-        }
-        else
-        {
-            if (pages > 1) AddButton("Previous", () => { text.pageToDisplay--; ShowPage(); });
-            addFinalButtons?.Invoke();
-        }
+        int page = text.pageToDisplay;
+        pageNumber.text = pages > 1 ? $"{page} / {pages}" : "";
+        SetNavigationVisible(previousButton, pages > 1 && page > 1);
+        SetNavigationVisible(nextButton, page < pages);
+        // Choices only appear once the whole passage has been read; their space is reserved on every page.
+        if (page >= pages) addFinalButtons?.Invoke();
+    }
+
+    // Hidden navigation keeps its slot so the page number stays centred.
+    private static void SetNavigationVisible(Button button, bool visible)
+    {
+        CanvasGroup group = button.GetComponent<CanvasGroup>();
+        group.alpha = visible ? 1 : 0;
+        group.interactable = group.blocksRaycasts = visible;
     }
 
     private RectTransform Row()
@@ -260,11 +273,12 @@ public sealed class LevelEnding : MonoBehaviour
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = false;
 
+        titleLabel = null;
         if (!string.IsNullOrEmpty(heading))
         {
-            TextMeshProUGUI title = Label("Title", area, 44);
-            title.text = heading;
-            title.alignment = TextAlignmentOptions.Center;
+            titleLabel = Label("Title", area, 44);
+            titleLabel.text = heading;
+            titleLabel.alignment = TextAlignmentOptions.Center;
         }
         text = Label("Story", area, 32);
         text.richText = true;
@@ -277,9 +291,30 @@ public sealed class LevelEnding : MonoBehaviour
         textSize.preferredHeight = 0;
         textSize.flexibleHeight = 1;
 
-        pageNumber = Label("Page number", area, 20);
+        // "Previous   2 / 3   Next": always laid out at a fixed height so showing it never reflows the text.
+        pageNavigation = Rect("Page navigation", area);
+        LayoutElement navigationSize = pageNavigation.gameObject.AddComponent<LayoutElement>();
+        navigationSize.minHeight = navigationSize.preferredHeight = NavigationHeight;
+        navigationSize.flexibleHeight = 0;
+        HorizontalLayoutGroup navigationLayout = pageNavigation.gameObject.AddComponent<HorizontalLayoutGroup>();
+        navigationLayout.spacing = 16;
+        navigationLayout.childControlWidth = navigationLayout.childControlHeight = true;
+        navigationLayout.childForceExpandWidth = false;
+        navigationLayout.childForceExpandHeight = true;
+        previousButton = AddButton("Previous", () => { text.pageToDisplay--; ShowPage(); }, pageNavigation);
+        pageNumber = Label("Page number", pageNavigation, 20);
         UIStyleBinding.Bind(pageNumber, UIStyleBinding.Role.MutedText);
         pageNumber.alignment = TextAlignmentOptions.Center;
+        pageNumber.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+        nextButton = AddButton("Next", () => { text.pageToDisplay++; ShowPage(); }, pageNavigation);
+        foreach (Button navigation in new[] { previousButton, nextButton })
+        {
+            LayoutElement size = navigation.GetComponent<LayoutElement>();
+            size.minHeight = size.preferredHeight = NavigationHeight;
+            size.minWidth = size.preferredWidth = 150;
+            size.flexibleWidth = 0;
+            navigation.gameObject.AddComponent<CanvasGroup>();
+        }
 
         footer = Rect("Choices", area);
         footerSize = footer.gameObject.AddComponent<LayoutElement>();
@@ -293,6 +328,8 @@ public sealed class LevelEnding : MonoBehaviour
         footerLayout.childForceExpandWidth = true;
         footerLayout.childForceExpandHeight = false;
         footerLayout.childAlignment = TextAnchor.LowerCenter;
+
+        BuildTooltip(background);
 
         if (reading)
         {
@@ -317,6 +354,20 @@ public sealed class LevelEnding : MonoBehaviour
         Destroy(readingFont);
     }
 
+    // "# title: Warping" at the top of an ink file names the story screen.
+    private static string TitleTag(IEnumerable<string> tags)
+    {
+        if (tags == null) return null;
+        foreach (string tag in tags)
+        {
+            int colon = tag?.IndexOf(':') ?? -1;
+            if (colon < 0 || !tag.Substring(0, colon).Trim().Equals("title", StringComparison.OrdinalIgnoreCase)) continue;
+            string title = tag.Substring(colon + 1).Trim();
+            if (title.Length > 0) return title;
+        }
+        return null;
+    }
+
     // Stats are stored under their ink function names (get_depression), so "depression" finds them too.
     private float? Stat(string name)
     {
@@ -339,15 +390,52 @@ public sealed class LevelEnding : MonoBehaviour
         label.color = dimmed;
 
         var trigger = button.gameObject.AddComponent<EventTrigger>();
-        void On(EventTriggerType type, string text)
+        void On(EventTriggerType type, UnityEngine.Events.UnityAction<BaseEventData> action)
         {
             var entry = new EventTrigger.Entry { eventID = type };
-            entry.callback.AddListener(_ => label.text = text);
+            entry.callback.AddListener(action);
             trigger.triggers.Add(entry);
         }
-        string color = ColorUtility.ToHtmlStringRGBA(ChoiceLockMessages.Shared.color);
-        On(EventTriggerType.PointerEnter, $"{struck}   <color=#{color}>{reason}</color>");
-        On(EventTriggerType.PointerExit, struck);
+        var target = (RectTransform)button.transform;
+        On(EventTriggerType.PointerEnter, _ => ShowTooltip(reason, target));
+        On(EventTriggerType.PointerExit, _ => HideTooltip());
+    }
+
+    // Floats just above the hovered button, over everything else, so the layout never moves.
+    private void ShowTooltip(string reason, RectTransform target)
+    {
+        tooltip.gameObject.SetActive(true);
+        tooltipText.text = reason;
+        // Set after activation: the style binding re-applies its default colour on enable.
+        tooltipText.color = ChoiceLockMessages.Shared.color;
+        tooltip.SetAsLastSibling();
+        Rect bounds = target.rect;
+        tooltip.position = target.TransformPoint(new Vector3(bounds.center.x, bounds.yMax));
+        tooltip.anchoredPosition += new Vector2(0, 6);
+    }
+
+    private void HideTooltip()
+    {
+        if (tooltip != null) tooltip.gameObject.SetActive(false);
+    }
+
+    private void BuildTooltip(Transform parent)
+    {
+        tooltip = Rect("Lock reason", parent);
+        tooltip.anchorMin = tooltip.anchorMax = new Vector2(0.5f, 0.5f);
+        tooltip.pivot = new Vector2(0.5f, 0);
+        var image = tooltip.gameObject.AddComponent<Image>();
+        image.raycastTarget = false;
+        UIStyleBinding.Bind(image, UIStyleBinding.Role.Panel);
+        var layout = tooltip.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.padding = new RectOffset(14, 14, 6, 6);
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+        var fitter = tooltip.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        tooltipText = Label("Reason", tooltip, 22);
+        tooltipText.textWrappingMode = TextWrappingModes.NoWrap;
+        tooltip.gameObject.SetActive(false);
     }
 
     private Button AddButton(string caption, UnityEngine.Events.UnityAction action, RectTransform parent = null, bool primary = false)

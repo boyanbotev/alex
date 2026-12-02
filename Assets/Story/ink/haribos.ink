@@ -1,3 +1,4 @@
+# title: E3
 -> start
 ===start
 School is over. You're at the bus stop, waiting for the E3.
