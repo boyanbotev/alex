@@ -4,6 +4,7 @@ using System.Text;
 using Ink.Runtime;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -93,6 +94,12 @@ public sealed class LevelEnding : MonoBehaviour
                 foreach (Choice choice in choices)
                 {
                     int index = choice.index;
+                    string lockReason = ChoiceRequirements.LockReason(choice.tags, Stat, ChoiceLockMessages.Shared);
+                    if (lockReason != null)
+                    {
+                        AddLockedChoice(choice.text, lockReason);
+                        continue;
+                    }
                     AddButton(choice.text, () =>
                     {
                         story.ChooseChoiceIndex(index);
@@ -310,7 +317,40 @@ public sealed class LevelEnding : MonoBehaviour
         Destroy(readingFont);
     }
 
-    private void AddButton(string caption, UnityEngine.Events.UnityAction action, RectTransform parent = null, bool primary = false)
+    // Stats are stored under their ink function names (get_depression), so "depression" finds them too.
+    private float? Stat(string name)
+    {
+        var scores = (stagedCampaign ?? SaveManager.Campaign)?.scores;
+        var score = scores?.Find(s => s.key == name) ?? scores?.Find(s => s.key == "get_" + name);
+        return score?.value;
+    }
+
+    // A choice the player's stats rule out: struck through and unclickable, with the reason shown in red on hover.
+    private void AddLockedChoice(string caption, string reason)
+    {
+        Button button = AddButton(caption, () => { });
+        button.interactable = false;
+        TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
+        label.richText = true;
+        string struck = $"<s>{caption}</s>";
+        label.text = struck;
+        Color dimmed = label.color;
+        dimmed.a *= 0.55f;
+        label.color = dimmed;
+
+        var trigger = button.gameObject.AddComponent<EventTrigger>();
+        void On(EventTriggerType type, string text)
+        {
+            var entry = new EventTrigger.Entry { eventID = type };
+            entry.callback.AddListener(_ => label.text = text);
+            trigger.triggers.Add(entry);
+        }
+        string color = ColorUtility.ToHtmlStringRGBA(ChoiceLockMessages.Shared.color);
+        On(EventTriggerType.PointerEnter, $"{struck}   <color=#{color}>{reason}</color>");
+        On(EventTriggerType.PointerExit, struck);
+    }
+
+    private Button AddButton(string caption, UnityEngine.Events.UnityAction action, RectTransform parent = null, bool primary = false)
     {
         RectTransform rect = Rect("Ending button", parent != null ? parent : footer);
         rect.gameObject.AddComponent<Image>();
@@ -329,6 +369,7 @@ public sealed class LevelEnding : MonoBehaviour
         label.text = caption;
         UIStyleBinding.Bind(button, primary ? UIStyleBinding.Role.PrimaryButton : UIStyleBinding.Role.SecondaryButton);
         if (parent == null) buttons.Add(rect.gameObject);
+        return button;
     }
 
     private static TextMeshProUGUI Label(string name, Transform parent, float size)

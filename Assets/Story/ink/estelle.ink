@@ -14,21 +14,10 @@ EXTERNAL get_flag(key)
 ~ temp has_slept = get_flag("has_slept")
 It's Science. You're exhausted, your head aches and you want to collapse onto the table. You {has_slept: hardly slept last night. | didn't sleep last night.} Mr Nealen is pointing enthusiastically at things on the board and literally no-one cares.
 In the seat in front of you, a girl with explosive ginger curls has folded her worksheet into a plane. Screwing up her pretty face, she throws the plane in the air. It loops, hits the wall, then falters and lands, battered on your table.
-*[Toss it back (depression < 50%)]
-{
- -depression < 0.5: -> toss
- -->start
-}
-*[Unfold the battered thing (depression < 50%)]
-{
- -depression < 0.5: -> unfold
- -->start
-}
-*[Looking at her you feel something stirring in you. You want to talk to her (love > 20%)]
-{
- -love>0.2: -> talk
- -->start
-}
+// Choices tagged #requires stay visible; the game crosses them out when the stat check fails.
+*[Toss it back #requires: depression < 0.5] -> toss
+*[Unfold the battered thing #requires: depression < 0.5] -> unfold
+*[Looking at her you feel something stirring in you. You want to talk to her #requires: love > 0.2] -> talk
 *[Close your eyes. You're too tired for this] -> close_eyes
 
 =toss

@@ -14,7 +14,7 @@ In his skull, neurons are hungry. They feed on chemicals in the warm fluid soup 
 It burns in Alex.
 ~ set_flag("has_slept", false)
 -> DONE
-*{depression < 0.5}[Stop] Alex drops his phone on the bed. He's tired. It's enough. He sinks down and sleep comes quickly.
+*[Stop #requires: depression < 0.5] Alex drops his phone on the bed. He's tired. It's enough. He sinks down and sleep comes quickly.
 
 In his skull, neurons are hungry. They feed on chemicals in the warm fluid soup and thread their tendrils, twitching, seeking. Something is going wrong. Something is warping. They're hungrier than they should be.
 ~ set_flag("has_slept", true)
