@@ -57,7 +57,7 @@ MonoBehaviour:
   tutorial: {fileID: 0}
   turnLimit: 20
   endWhenOnlyPlayerAndAlliesRemain: 0
-  endingStory: {fileID: 4900000, guid: 693637769f1446ceb95701443418ad0b, type: 3}
+  endingStory: {fileID: 4900000, guid: e29ffa303a774f54298ef38e7815eac4, type: 3}
   interludeStory: {fileID: 0}
   blockDiagonalsBetweenEnemies: 0
   blockDiagonalsBetweenImpassableTiles: 0
