@@ -18,7 +18,7 @@ In the seat in front of you, a girl with explosive ginger curls has folded her w
 // Choices tagged #requires stay visible; the game crosses them out when the stat check fails.
 *[Toss it back #requires: depression < 0.5] -> toss
 *[Unfold the battered thing #requires: depression < 0.5] -> unfold
-*[Looking at her you feel something stirring in you. You want to talk to her #requires: love > 0.2] -> talk
+*[Looking at her you feel something stirring in you. You want to talk to her #requires: love > 0.2 #requires: depression < 0.5] -> talk
 *[Close your eyes. You're too tired for this] -> close_eyes
 
 =toss

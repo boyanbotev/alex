@@ -291,7 +291,7 @@ public sealed class LevelEnding : MonoBehaviour
         textSize.preferredHeight = 0;
         textSize.flexibleHeight = 1;
 
-        // "Previous   2 / 3   Next": always laid out at a fixed height so showing it never reflows the text.
+        // "←   2 / 3   →": always laid out at a fixed height so showing it never reflows the text.
         pageNavigation = Rect("Page navigation", area);
         LayoutElement navigationSize = pageNavigation.gameObject.AddComponent<LayoutElement>();
         navigationSize.minHeight = navigationSize.preferredHeight = NavigationHeight;
@@ -301,17 +301,17 @@ public sealed class LevelEnding : MonoBehaviour
         navigationLayout.childControlWidth = navigationLayout.childControlHeight = true;
         navigationLayout.childForceExpandWidth = false;
         navigationLayout.childForceExpandHeight = true;
-        previousButton = AddButton("Previous", () => { text.pageToDisplay--; ShowPage(); }, pageNavigation);
+        previousButton = AddButton("←", () => { text.pageToDisplay--; ShowPage(); }, pageNavigation);
         pageNumber = Label("Page number", pageNavigation, 20);
         UIStyleBinding.Bind(pageNumber, UIStyleBinding.Role.MutedText);
         pageNumber.alignment = TextAlignmentOptions.Center;
         pageNumber.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-        nextButton = AddButton("Next", () => { text.pageToDisplay++; ShowPage(); }, pageNavigation);
+        nextButton = AddButton("→", () => { text.pageToDisplay++; ShowPage(); }, pageNavigation);
         foreach (Button navigation in new[] { previousButton, nextButton })
         {
             LayoutElement size = navigation.GetComponent<LayoutElement>();
             size.minHeight = size.preferredHeight = NavigationHeight;
-            size.minWidth = size.preferredWidth = 150;
+            size.minWidth = size.preferredWidth = 64;
             size.flexibleWidth = 0;
             navigation.gameObject.AddComponent<CanvasGroup>();
         }

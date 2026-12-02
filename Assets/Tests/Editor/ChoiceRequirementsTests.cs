@@ -41,6 +41,18 @@ public sealed class ChoiceRequirementsTests
             new List<string> { "requires: depression < 0.5", "locked: You can't face it" }, _ => 0.9f, messages),
             Is.EqualTo("You can't face it"));
 
+    [TestCase(0.3f, 0.4f, null)]
+    [TestCase(0.1f, 0.4f, "Insufficient love")]
+    [TestCase(0.3f, 0.8f, "Too depressed")]
+    [TestCase(0.1f, 0.8f, "Insufficient love")]
+    public void EveryRequirementMustPassAndTheFirstFailureIsShown(float love, float depression, string expected)
+    {
+        var stats = new Dictionary<string, float> { ["love"] = love, ["depression"] = depression };
+        Assert.That(ChoiceRequirements.LockReason(
+            new List<string> { "requires: love > 0.2", "requires: depression < 0.5" }, name => stats[name], messages),
+            Is.EqualTo(expected));
+    }
+
     [Test]
     public void UntaggedChoiceIsAvailable() =>
         Assert.That(ChoiceRequirements.LockReason(new List<string> { "other" }, _ => 1f, messages), Is.Null);
