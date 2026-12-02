@@ -1,6 +1,7 @@
 EXTERNAL get_depression()
 EXTERNAL get_conscience()
 EXTERNAL get_love()
+EXTERNAL get_flag(key)
 
 -> start
 
@@ -10,8 +11,9 @@ EXTERNAL get_love()
 ~ temp depression = get_depression()
 ~ temp conscience = get_conscience()
 ~ temp love = get_love()
+~ temp has_slept = get_flag("has_slept")
 It's Science. You're exhausted, your head aches and you want to collapse onto the table. 
-//You didn't sleep last night. Mr Nealen is pointing enthusiastically at things on the board and literally no-one cares.
+You {has_slept: hardly slept last night. | didn't sleep last night.} Mr Nealen is pointing enthusiastically at things on the board and literally no-one cares.
 In the seat in front of you, a girl with explosive ginger curls has folded her worksheet into a plane. Screwing up her pretty face, she throws the plane in the air. It loops, hits the wall, then falters and lands, battered on your table.
 *[Toss it back (depression < 50%)]
 {

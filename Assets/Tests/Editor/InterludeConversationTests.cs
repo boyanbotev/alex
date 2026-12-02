@@ -4,7 +4,7 @@ using UnityEngine;
 
 public sealed class InterludeConversationTests
 {
-    private static string Example => File.ReadAllText("Assets/Story/Interlude Example.json");
+    private static string Example => File.ReadAllText("Assets/Tests/Editor/Fixtures/Interlude Example.json");
 
     [TestCase(0, true, DiplomaticRelation.Peace)]
     [TestCase(1, false, DiplomaticRelation.War)]
@@ -35,6 +35,24 @@ public sealed class InterludeConversationTests
         Assert.That(conversation.Story.canContinue, Is.False);
         Assert.That(campaign.messages.Count, Is.EqualTo(3));
         Assert.That(campaign.relations.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void StagedStoryEffectsOnlyApplyWhenCommitted()
+    {
+        var campaign = new CampaignState();
+        campaign.SetFlag("kept", true);
+        var staged = campaign.Stage();
+        staged.SetFlag("ending_choice", true);
+        staged.SetRelation("conscience", "love", DiplomaticRelation.Allied);
+        Assert.That(campaign.GetFlag("ending_choice"), Is.False);
+        Assert.That(campaign.relations, Is.Empty);
+
+        campaign.ApplyStoryEffects(staged);
+        Assert.That(campaign.GetFlag("kept"), Is.True);
+        Assert.That(campaign.GetFlag("ending_choice"), Is.True);
+        Assert.That(campaign.relations.Count, Is.EqualTo(1));
+        Assert.That(campaign.relations[0].value, Is.EqualTo(DiplomaticRelation.Allied));
     }
 
     [Test]

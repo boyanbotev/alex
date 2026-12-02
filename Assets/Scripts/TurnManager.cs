@@ -185,8 +185,7 @@ public class TurnManager : MonoBehaviour
         campaign.scores.Clear();
         foreach (var score in scores) campaign.scores.Add(new CampaignScore { key = score.Key, value = score.Value });
         // Results become durable when the player leaves the ending for the interlude.
-        gameObject.AddComponent<LevelEnding>().Show(GameManager.Instance.Level.endingStory, scores,
-            factionScores);
+        gameObject.AddComponent<LevelEnding>().Show(GameManager.Instance.Level.endingStory, factionScores);
     }
 
     private Dictionary<Faction, float> GetFactionSuccess()

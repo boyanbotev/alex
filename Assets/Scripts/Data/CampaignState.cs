@@ -33,6 +33,15 @@ public sealed class CampaignState
         else relation.value = value;
     }
 
+    // A working copy for a story whose effects only count if the player moves on.
+    public CampaignState Stage() => UnityEngine.JsonUtility.FromJson<CampaignState>(UnityEngine.JsonUtility.ToJson(this));
+
+    public void ApplyStoryEffects(CampaignState staged)
+    {
+        flags = staged.flags;
+        relations = staged.relations;
+    }
+
     public void ClearInterlude()
     {
         phase = CampaignPhase.Gameplay;

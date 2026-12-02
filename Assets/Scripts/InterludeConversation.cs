@@ -16,20 +16,7 @@ public sealed class InterludeConversation
             if (type == Ink.ErrorType.Warning) UnityEngine.Debug.LogWarning(message);
             else throw new InvalidOperationException(message);
         };
-        Story.BindExternalFunction("get_flag", (string key) => campaign.GetFlag(key), true);
-        Story.BindExternalFunction("set_flag", (string key, bool value) => campaign.SetFlag(key, value));
-        Story.BindExternalFunction("set_relation", (string a, string b, string value) =>
-        {
-            if (!Enum.TryParse(value, true, out DiplomaticRelation relation) || !Enum.IsDefined(typeof(DiplomaticRelation), relation))
-                throw new ArgumentException($"Unknown diplomatic relation '{value}'. Use peace, war or allied.");
-            campaign.SetRelation(a, b, relation);
-        });
-        Story.BindExternalFunction("get_score", (string key) => campaign.scores.Find(s => s.key == key)?.value ?? 0f, true);
-        foreach (var score in campaign.scores)
-        {
-            float value = score.value;
-            Story.BindExternalFunction(score.key, () => value, true);
-        }
+        CampaignInkBindings.Bind(Story, campaign);
         if (!string.IsNullOrEmpty(campaign.inkState)) Story.state.LoadJson(campaign.inkState);
     }
 

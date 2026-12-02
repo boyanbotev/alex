@@ -28,6 +28,8 @@ EXTERNAL get_score(key)
 
 Existing faction ending score functions are also available.
 
+Level ending stories can call the same functions. Their effects are saved only when the player chooses Continue/Next level; returning to the main menu discards them, so a replayed level starts from the earlier campaign state.
+
 Relations only apply to factions present in the next match and persist for later matches. Runtime decisions never modify Level or Faction assets. In-match diplomatic actions currently stay local to the match; only explicit campaign effects persist.
 
 ## Saving and testing

@@ -33,16 +33,20 @@ public sealed class LevelEnding : MonoBehaviour
     private bool reading;
     private readonly List<GameObject> buttons = new();
 
-    public void Show(TextAsset json, IReadOnlyDictionary<string, float> factionSuccess,
-        IReadOnlyDictionary<Faction, float> factionScores)
+    // Story effects are written to a staged copy and only reach the save when the player moves on,
+    // so returning to the main menu and replaying the level starts from the previous campaign state.
+    private CampaignState stagedCampaign;
+
+    public void Show(TextAsset json, IReadOnlyDictionary<Faction, float> factionScores)
     {
+        stagedCampaign = SaveManager.Campaign.Stage();
         BuildPanel("Level completed");
         text.richText = false;
         var summary = new StringBuilder();
         foreach (var score in factionScores)
             summary.AppendLine($"{score.Key.name}: {score.Value:P0}");
         text.text = summary.ToString().TrimEnd();
-        ShowPassage(() => AddButton("Continue", () => ShowStory(json, null, null, factionSuccess), primary: true), 1);
+        ShowPassage(() => AddButton("Continue", () => ShowStory(json, null, null), primary: true), 1);
     }
 
     public void ShowPrelude(TextAsset json, Action beginLevel)
@@ -50,8 +54,7 @@ public sealed class LevelEnding : MonoBehaviour
         ShowStory(json, "Prelude", beginLevel);
     }
 
-    private void ShowStory(TextAsset json, string title, Action completion,
-        IReadOnlyDictionary<string, float> factionSuccess = null)
+    private void ShowStory(TextAsset json, string title, Action completion)
     {
         onComplete = completion;
         reading = true;
@@ -65,14 +68,7 @@ public sealed class LevelEnding : MonoBehaviour
                 if (type == Ink.ErrorType.Warning) Debug.LogWarning(message);
                 else throw new InvalidOperationException(message);
             };
-            if (factionSuccess != null)
-            {
-                foreach (var score in factionSuccess)
-                {
-                    float value = score.Value;
-                    story.BindExternalFunction(score.Key, () => value, true);
-                }
-            }
+            if (stagedCampaign != null) CampaignInkBindings.Bind(story, stagedCampaign);
             ContinueStory();
         }
         catch (Exception exception)
@@ -210,7 +206,11 @@ public sealed class LevelEnding : MonoBehaviour
             AddButton("Begin level 1", () => onComplete(), row, true);
         else if (GameManager.Instance.HasNextLevel)
             AddButton(GameManager.Instance.HasInterlude ? "Continue" : "Next level",
-                () => GameManager.Instance.LoadNextLevel(), row, true);
+                () =>
+                {
+                    if (stagedCampaign != null) SaveManager.Campaign.ApplyStoryEffects(stagedCampaign);
+                    GameManager.Instance.LoadNextLevel();
+                }, row, true);
         AddButton("Main menu", () => SceneManager.LoadScene("Main Menu"), row);
     }
 
